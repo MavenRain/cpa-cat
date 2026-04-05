@@ -1,0 +1,21 @@
+[package]
+name = "cpa-cat"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Carry-propagate adder built on comp-cat-rs and RHDL: parallel prefix networks as free category morphisms"
+repository = "https://github.com/MavenRain/cpa-cat"
+keywords = ["category-theory", "hardware", "adder", "prefix-tree", "rhdl"]
+categories = ["mathematics", "hardware-support"]
+
+[dependencies]
+comp-cat-rs = "0.5"
+rhdl-bits = "0.1"
+
+[dev-dependencies]
+proptest = "1"
+
+[lints.clippy]
+all = { level = "deny" }
+pedantic = { level = "deny" }
+nursery = { level = "deny" }
