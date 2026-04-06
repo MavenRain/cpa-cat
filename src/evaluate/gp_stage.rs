@@ -1,7 +1,7 @@
 //! GP stage: compute generate/propagate pairs from input operands.
 
 use crate::gp::GpPair;
-use rhdl_bits::Bits;
+use hdl_cat_bits::Bits;
 
 /// Compute the initial generate/propagate pairs for an N-bit addition.
 ///
@@ -11,9 +11,9 @@ use rhdl_bits::Bits;
 ///
 /// ```
 /// use cpa_cat::evaluate::gp_stage::compute_gp;
-/// use rhdl_bits::bits;
+/// use hdl_cat_bits::Bits;
 ///
-/// let gp = compute_gp(bits::<4>(0b1010), bits::<4>(0b0110));
+/// let gp = compute_gp(Bits::<4>::new_wrapping(0b1010), Bits::<4>::new_wrapping(0b0110));
 /// assert_eq!(gp.len(), 4);
 /// // bit 1: a=1, b=1 -> g=1, p=0
 /// assert!(gp[1].generate());
@@ -21,37 +21,38 @@ use rhdl_bits::Bits;
 /// ```
 #[must_use]
 pub fn compute_gp<const N: usize>(a: Bits<N>, b: Bits<N>) -> Vec<GpPair> {
-    (0..N)
-        .map(|i| GpPair::from_bits(a.get_bit(i), b.get_bit(i)))
+    a.as_bits()
+        .into_iter()
+        .zip(b.as_bits())
+        .map(|(ai, bi)| GpPair::from_bits(ai, bi))
         .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rhdl_bits::bits;
 
     #[test]
     fn gp_length_matches_width() {
-        let gp = compute_gp(bits::<8>(0), bits::<8>(0));
+        let gp = compute_gp(Bits::<8>::new_wrapping(0), Bits::<8>::new_wrapping(0));
         assert_eq!(gp.len(), 8);
     }
 
     #[test]
     fn zero_plus_zero_all_zero_gp() {
-        let gp = compute_gp(bits::<4>(0), bits::<4>(0));
+        let gp = compute_gp(Bits::<4>::new_wrapping(0), Bits::<4>::new_wrapping(0));
         assert!(gp.iter().all(|p| !p.generate() && !p.propagate()));
     }
 
     #[test]
     fn matching_ones_generate() {
-        let gp = compute_gp(bits::<4>(0b1111), bits::<4>(0b1111));
+        let gp = compute_gp(Bits::<4>::new_wrapping(0b1111), Bits::<4>::new_wrapping(0b1111));
         assert!(gp.iter().all(|p| p.generate() && !p.propagate()));
     }
 
     #[test]
     fn complementary_bits_propagate() {
-        let gp = compute_gp(bits::<4>(0b1010), bits::<4>(0b0101));
+        let gp = compute_gp(Bits::<4>::new_wrapping(0b1010), Bits::<4>::new_wrapping(0b0101));
         assert!(gp.iter().all(|p| !p.generate() && p.propagate()));
     }
 }

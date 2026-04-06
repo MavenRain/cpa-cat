@@ -1,6 +1,6 @@
 # cpa-cat
 
-A carry-propagate adder (CPA) built on [`comp-cat-rs`](https://github.com/MavenRain/comp-cat-rs) and [`rhdl-bits`](https://github.com/samitbasu/rhdl).
+A carry-propagate adder (CPA) built on [`comp-cat-rs`](https://github.com/MavenRain/comp-cat-rs) and [`hdl-cat-bits`](https://github.com/MavenRain/hdl-cat).
 
 Parallel prefix networks expressed as morphisms in a free category: the prefix tree is a linear-chain graph, each edge is one level of the tree, and the universal property of the free category composes per-level descriptors into the full adder.
 
@@ -34,21 +34,50 @@ Topology ──► PrefixGraph + CpaMorphism
 
 ## Usage
 
+### Categorical evaluation
+
 ```rust
 use cpa_cat::evaluate::cpa::cpa_add;
 use cpa_cat::topology::kogge_stone::KoggeStone;
-use rhdl_bits::bits;
+use hdl_cat_bits::Bits;
 
-let result = cpa_add(bits::<8>(42), bits::<8>(58), &KoggeStone).ok();
+let result = cpa_add(Bits::<8>::new_wrapping(42), Bits::<8>::new_wrapping(58), &KoggeStone).ok();
 assert_eq!(result.map(|r| r.to_wide_value()), Some(100));
 ```
 
 Swap `KoggeStone` for `BrentKung` or `RippleCarry` to pick a different prefix network.
 
+### Gate-level simulation
+
+```rust
+use cpa_cat::circuit::sim::cpa_simulate;
+use cpa_cat::topology::kogge_stone::KoggeStone;
+use hdl_cat_bits::Bits;
+
+let result = cpa_simulate(
+    Bits::<8>::new_wrapping(42),
+    Bits::<8>::new_wrapping(58),
+    &KoggeStone,
+);
+assert_eq!(result.ok().map(|r| r.to_wide_value()), Some(100));
+```
+
+### Verilog emission
+
+```rust
+use cpa_cat::circuit::verilog::cpa_verilog;
+use cpa_cat::error::Error;
+use cpa_cat::topology::kogge_stone::KoggeStone;
+
+let verilog = cpa_verilog::<8>("cpa_ks_8", &KoggeStone)
+    .flat_map(|m| m.render().map_error(Error::from));
+assert!(verilog.run().is_ok());
+```
+
 ## Development
 
 ```bash
-cargo test                                           # 67 unit + 7 proptest + 14 doctests
+cargo test                                           # 77 unit + 7 integration + 17 doctests
 RUSTFLAGS="-D warnings" cargo clippy --all-targets   # pedantic + nursery, clean
 cargo doc --no-deps --document-private-items --open  # preview docs locally
 ```

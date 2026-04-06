@@ -1,7 +1,7 @@
 //! Sum stage: compute the final sum bits from resolved carries.
 
 use crate::gp::GpPair;
-use rhdl_bits::Bits;
+use hdl_cat_bits::Bits;
 
 /// The result of an N-bit carry-propagate addition.
 ///
@@ -12,9 +12,9 @@ use rhdl_bits::Bits;
 ///
 /// ```
 /// use cpa_cat::evaluate::sum_stage::CpaResult;
-/// use rhdl_bits::bits;
+/// use hdl_cat_bits::Bits;
 ///
-/// let result = CpaResult::new(bits::<4>(0b0101), true);
+/// let result = CpaResult::new(Bits::<4>::new_wrapping(0b0101), true);
 /// assert_eq!(result.to_wide_value() & 0xF, 5);
 /// assert!(result.carry());
 /// assert_eq!(result.to_wide_value(), 0b10101);
@@ -33,7 +33,6 @@ impl<const N: usize> CpaResult<N> {
     }
 
     /// The N-bit sum.
-    #[must_use]
     pub const fn sum(self) -> Bits<N> {
         self.sum
     }
@@ -47,10 +46,7 @@ impl<const N: usize> CpaResult<N> {
     /// Combine sum and carry into a single `u128` value for verification.
     #[must_use]
     pub fn to_wide_value(self) -> u128 {
-        let sum_val: u128 = (0..N).fold(0_u128, |acc, i| {
-            acc | (u128::from(self.sum.get_bit(i)) << i)
-        });
-        sum_val | (u128::from(self.carry) << N)
+        self.sum.to_u128() | (u128::from(self.carry) << N)
     }
 }
 
@@ -85,7 +81,7 @@ pub fn compute_sum<const N: usize>(
     let carry = resolved_gp
         .get(N - 1)
         .is_some_and(|gp| gp.generate());
-    CpaResult::new(Bits::<N>::from(sum_value), carry)
+    CpaResult::new(Bits::<N>::new_wrapping(sum_value), carry)
 }
 
 #[cfg(test)]
@@ -99,13 +95,13 @@ mod tests {
         // g=1, p=0; no prefix needed for 1 bit
         let resolved = initial.clone();
         let result = compute_sum::<1>(&initial, &resolved);
-        assert!(!result.sum().any()); // sum bit 0 = p[0] = 0 (1^1=0)
+        assert_eq!(result.sum().to_u128(), 0); // sum bit 0 = p[0] = 0 (1^1=0)
         assert!(result.carry());
     }
 
     #[test]
     fn wide_value_combines_correctly() {
-        let result = CpaResult::new(Bits::<4>::from(0b1010_u128), true);
+        let result = CpaResult::new(Bits::<4>::new_wrapping(0b1010), true);
         assert_eq!(result.to_wide_value(), 0b1_1010);
     }
 }
